@@ -24,7 +24,10 @@ type ScheduleRequest struct {
 // Schedule creates the next plan segment for a berth after the weather window
 // allows the draft and wind conditions, then persists and advances the cursor.
 func (s *Service) Schedule(req ScheduleRequest) (BerthPlan, error) {
-	cur, err := s.windows.Snapshot(req.ZoneID)
+	// Read the live window from durable storage so every verdict sees the
+	// latest published restriction. The board cache (Snapshot) is refreshed
+	// explicitly and may lag a just-published tighter limit.
+	cur, err := s.windows.Current(req.ZoneID)
 	if err != nil {
 		return BerthPlan{}, err
 	}
