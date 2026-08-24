@@ -23,10 +23,10 @@ func (s *Service) Apply(req ApplyRequest) (Application, error) {
 		Status:    "accepted",
 		CreatedAt: s.clock.Now(),
 	}
-	if err := s.WriteApplication(app); err != nil {
+	if err := s.quota.Check(req.PortID, 1); err != nil {
 		return Application{}, err
 	}
-	if err := s.quota.Check(req.PortID, 1); err != nil {
+	if err := s.WriteApplication(app); err != nil {
 		return Application{}, err
 	}
 	if err := s.audit.RecordSuccess(audit.Event{
