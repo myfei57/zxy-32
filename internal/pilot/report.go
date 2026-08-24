@@ -18,10 +18,13 @@ func (s *Service) Finalize(jobID string, content []byte) (Report, error) {
 		Done:        true,
 		CreatedAt:   s.clock.Now(),
 	}
-	if err := store.WriteJSONAtomic(s.store.Join("pilot", "reports", report.ID+".json"), report); err != nil {
+	// Persist the report content first. Only once it is durably on disk do we
+	// write the done marker, so a failed content write never leaves a
+	// done-but-empty report for the page to serve as a zero-byte download.
+	if _, err := s.WriteReportFile(report.ID, content); err != nil {
 		return Report{}, err
 	}
-	if _, err := s.WriteReportFile(report.ID, content); err != nil {
+	if err := store.WriteJSONAtomic(s.store.Join("pilot", "reports", report.ID+".json"), report); err != nil {
 		return Report{}, err
 	}
 	return report, nil
