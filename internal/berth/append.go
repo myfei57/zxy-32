@@ -15,10 +15,13 @@ func (s *Service) AppendPlan(p BerthPlan) error {
 }
 
 // AppendPlanAndAdvance persists the plan segment and then advances the port
-// cursor, so a failed write never skips the segment.
+// cursor, so a failed write never skips the segment. The plan is durably
+// written first; only once that succeeds does the cursor move forward. A write
+// failure therefore leaves the cursor unchanged and the next attempt reuses the
+// same sequence number instead of leaving a gap.
 func (s *Service) AppendPlanAndAdvance(p BerthPlan, next int) error {
-	if err := s.AdvanceCursor(p.PortID, next); err != nil {
+	if err := s.AppendPlan(p); err != nil {
 		return err
 	}
-	return s.AppendPlan(p)
+	return s.AdvanceCursor(p.PortID, next)
 }
